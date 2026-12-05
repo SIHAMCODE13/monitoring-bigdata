@@ -1,0 +1,36 @@
+# Deux familles de règles pour comparer les approches du projet :
+# - detector=static : seuils fixes (les mêmes valeurs que la méthode 1 de detect.py)
+# - detector=iforest : drapeau de l'Isolation Forest (méthode 3)
+groups:
+  - name: seuils-fixes
+    rules:
+      - alert: SeuilCPU
+        expr: cluster_node_cpu_percent > 85
+        labels: { severity: warning, detector: static }
+        annotations: { summary: "CPU de {{ $labels.node }} au-dessus de 85 %" }
+      - alert: SeuilMemoire
+        expr: cluster_node_memory_percent > 85
+        labels: { severity: warning, detector: static }
+        annotations: { summary: "Mémoire de {{ $labels.node }} au-dessus de 85 %" }
+      - alert: SeuilDisque
+        expr: cluster_node_disk_io_mbps > 200
+        labels: { severity: warning, detector: static }
+        annotations: { summary: "Débit disque de {{ $labels.node }} au-dessus de 200 Mo/s" }
+      - alert: SeuilReseau
+        expr: cluster_node_network_mbps > 700
+        labels: { severity: warning, detector: static }
+        annotations: { summary: "Trafic réseau de {{ $labels.node }} au-dessus de 700 Mb/s" }
+      - alert: SeuilTemperature
+        expr: cluster_node_temperature_celsius > 75
+        labels: { severity: warning, detector: static }
+        annotations: { summary: "Température de {{ $labels.node }} au-dessus de 75 °C" }
+      - alert: SeuilGC
+        expr: cluster_node_gc_pause_ms > 200
+        labels: { severity: warning, detector: static }
+        annotations: { summary: "Pause GC de {{ $labels.node }} au-dessus de 200 ms" }
+  - name: isolation-forest
+    rules:
+      - alert: AnomalieIsolationForest
+        expr: cluster_node_anomaly_flag == 1
+        labels: { severity: warning, detector: iforest }
+        annotations: { summary: "{{ $labels.node }} signalé par l'Isolation Forest" }

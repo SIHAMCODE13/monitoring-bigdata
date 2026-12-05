@@ -1,0 +1,82 @@
+{
+ "Seuils statiques": {
+  "precision": 1.0,
+  "recall": 0.1956386292834891,
+  "f1": 0.3272537780093799,
+  "events": 41,
+  "detected": 17,
+  "event_recall": 0.4146341463414634,
+  "mean_delay": 20.823529411764707,
+  "median_delay": 1.0,
+  "alerts": 23,
+  "false_alerts": 0,
+  "by_type": {
+   "cpu_spike": 0.5714285714285714,
+   "memory_leak": 0.8333333333333334,
+   "disk_saturation": 0.625,
+   "network_saturation": 0.42857142857142855,
+   "overheat": 0.0,
+   "node_down": 0.0
+  }
+ },
+ "Z-score glissant": {
+  "precision": 0.33152173913043476,
+  "recall": 0.2660436137071651,
+  "f1": 0.2951952989975803,
+  "events": 41,
+  "detected": 41,
+  "event_recall": 1.0,
+  "mean_delay": 0.7804878048780488,
+  "median_delay": 0.0,
+  "alerts": 246,
+  "false_alerts": 195,
+  "by_type": {
+   "cpu_spike": 1.0,
+   "memory_leak": 1.0,
+   "disk_saturation": 1.0,
+   "network_saturation": 1.0,
+   "overheat": 1.0,
+   "node_down": 1.0
+  }
+ },
+ "Isolation Forest": {
+  "precision": 0.7992733878292462,
+  "recall": 0.5482866043613707,
+  "f1": 0.6504065040650407,
+  "events": 41,
+  "detected": 38,
+  "event_recall": 0.926829268292683,
+  "mean_delay": 8.026315789473685,
+  "median_delay": 0.0,
+  "alerts": 70,
+  "false_alerts": 20,
+  "by_type": {
+   "cpu_spike": 1.0,
+   "memory_leak": 1.0,
+   "disk_saturation": 0.75,
+   "network_saturation": 1.0,
+   "overheat": 0.8571428571428571,
+   "node_down": 1.0
+  }
+ },
+ "params": {
+  "thresholds": {
+   "cpu": 85,
+   "mem": 85,
+   "disk_io": 200,
+   "net": 700,
+   "temp": 75,
+   "gc": 200
+  },
+  "z_thr": 3.5,
+  "z_k": 1,
+  "if_cont": 0.04,
+  "if_k": 1
+ },
+ "data": {
+  "rows": 43200,
+  "nodes": 10,
+  "events": 54,
+  "test_events": 41
+ }
+}

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitoring du cluster : rejeu des données simulées</title>
+<style>
+  :root { --bg:#0C343D; --panel:#0F4651; --line:#2C6A73; --mint:#02C5AE; --mint2:#B6F8F0; --mut:#9FC3C8; --txt:#FFFFFF; --warn:#F4B860; --crit:#FF7A7A; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font-family:Lato, "Segoe UI", Arial, sans-serif; font-size:14px; }
+  header { padding:14px 22px 10px; border-bottom:1px solid var(--line); }
+  h1 { margin:0; font-size:19px; font-weight:700; letter-spacing:.2px; }
+  .sub { color:var(--mut); font-size:12px; margin-top:3px; }
+  .bar { display:flex; gap:14px; align-items:center; padding:10px 22px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .clock { font-size:20px; font-weight:700; color:var(--mint2); min-width:178px; font-variant-numeric:tabular-nums; }
+  button, select { background:var(--panel); color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:6px 12px; font:inherit; cursor:pointer; }
+  button:hover { border-color:var(--mint); }
+  input[type=range] { flex:1; min-width:240px; accent-color:var(--mint); }
+  label.chk { color:var(--mut); font-size:12px; display:flex; gap:6px; align-items:center; cursor:pointer; }
+  .kpis { display:flex; gap:14px; padding:14px 22px 4px; flex-wrap:wrap; }
+  .kpi { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 16px; min-width:170px; }
+  .kpi .v { font-size:26px; font-weight:700; color:var(--mint2); font-variant-numeric:tabular-nums; }
+  .kpi .l { color:var(--mut); font-size:12px; }
+  main { padding:10px 22px 24px; display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:16px; }
+  @media (max-width:1000px) { main { grid-template-columns:1fr; } }
+  h2 { font-size:13px; margin:12px 0 8px; color:var(--mint2); text-transform:uppercase; letter-spacing:.8px; font-weight:700; }
+  .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  @media (max-width:1250px) { .grid { grid-template-columns:repeat(3,1fr); } }
+  .node { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 10px; cursor:pointer; position:relative; }
+  .node.sel { border-color:var(--mint); box-shadow:0 0 0 1px var(--mint); }
+  .node.alert { border-color:var(--crit); background:#4a2f3a; }
+  .node.alert.sel { box-shadow:0 0 0 1px var(--crit); }
+  .nm { font-weight:700; font-size:13px; display:flex; justify-content:space-between; }
+  .role { color:var(--mut); font-size:11px; font-weight:400; }
+  .st { font-size:11px; margin:2px 0 6px; color:var(--mint); } .alert .st { color:var(--crit); font-weight:700; }
+  .row { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--mut); margin-top:3px; }
+  .row b { width:34px; font-weight:400; }
+  .track { flex:1; height:6px; background:#0a2a31; border-radius:3px; overflow:hidden; }
+  .fill { height:100%; background:var(--mint); } .alert .fill { background:var(--crit); }
+  .val { width:40px; text-align:right; color:var(--txt); font-variant-numeric:tabular-nums; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .tabs { display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap; }
+  .tab { padding:3px 10px; font-size:12px; border-radius:12px; }
+  .tab.on { background:var(--mint); color:#0C343D; border-color:var(--mint); font-weight:700; }
+  canvas { width:100%; height:290px; display:block; }
+  .legend { color:var(--mut); font-size:11px; display:flex; gap:14px; margin-top:6px; flex-wrap:wrap; }
+  .legend i { display:inline-block; width:14px; height:3px; margin-right:5px; vertical-align:middle; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th { text-align:left; color:var(--mut); font-weight:400; padding:4px 6px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--panel); }
+  td { padding:5px 6px; border-bottom:1px solid #1a5560; }
+  tr.al { cursor:pointer; } tr.al:hover { background:#14596a; }
+  .badge { padding:1px 8px; border-radius:10px; font-size:11px; font-weight:700; color:#0C343D; }
+  .critical { background:var(--crit); } .warning { background:var(--warn); }
+  .scroll { max-height:430px; overflow:auto; }
+  .foot { color:var(--mut); font-size:11.5px; padding:0 22px 22px; line-height:1.5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Monitoring du cluster : rejeu des données simulées</h1>
+  <div class="sub">10 nœuds, trois jours, une mesure par minute. Les données viennent de MongoDB (collections <code>metrics_ts</code> et <code>alerts</code>) ; les alertes sont celles de l'Isolation Forest.</div>
+</header>
+<div class="bar">
+  <button id="play">▶ Lecture</button>
+  <select id="speed"><option value="1">1 min / s</option><option value="5">5 min / s</option><option value="15" selected>15 min / s</option><option value="60">1 h / s</option></select>
+  <div class="clock" id="clock"></div>
+  <input type="range" id="slider" min="30" value="30">
+  <label class="chk"><input type="checkbox" id="truth"> Afficher la vérité terrain (simulation)</label>
+</div>
+<div class="kpis">
+  <div class="kpi"><div class="v" id="k1">0</div><div class="l">nœuds en alerte maintenant</div></div>
+  <div class="kpi"><div class="v" id="k2">0</div><div class="l">alertes émises depuis le début</div></div>
+  <div class="kpi"><div class="v" id="k3">0</div><div class="l">dont critiques</div></div>
+  <div class="kpi"><div class="v" id="k4">0 %</div><div class="l">CPU médian du cluster</div></div>
+</div>
+<main>
+  <section>
+    <h2>État des nœuds</h2>
+    <div class="grid" id="grid"></div>
+    <h2>Courbe du nœud sélectionné</h2>
+    <div class="panel">
+      <div class="tabs" id="tabs"></div>
+      <canvas id="cv" width="1100" height="290"></canvas>
+      <div class="legend"><span><i style="background:#02C5AE"></i>nœud</span><span><i style="background:#9FC3C8"></i>médiane du cluster</span><span><i style="background:#FF7A7A"></i>points signalés</span><span id="lg-truth" style="display:none"><i style="background:#F4B860"></i>incident injecté</span></div>
+    </div>
+  </section>
+  <section>
+    <h2>Alertes émises</h2>
+    <div class="panel scroll"><table><thead><tr><th>Début</th><th>Nœud</th><th>Sévérité</th><th>Durée</th><th>Mesure</th><th class="tc" style="display:none">Confirmée</th></tr></thead><tbody id="atb"></tbody></table></div>
+  </section>
+</main>
+<div class="foot">Ce tableau de bord est un rejeu : il relit les données déjà stockées et simulées, il ne se connecte à aucun cluster réel. La « mesure » d'une alerte est celle dont l'écart moyen à la médiane du cluster est le plus grand en valeur brute : c'est une indication approximative. La vérité terrain (incidents injectés par le générateur) n'existe pas en exploitation ; elle n'est affichée ici que pour juger la détection.</div>
+<script>
+const D = /*DATA*/null;
+const METRICS = [["cpu","CPU (%)"],["mem","Mémoire (%)"],["disk_io","Disque (Mo/s)"],["net","Réseau (Mb/s)"],["temp","Température (°C)"],["gc","Pauses GC (ms)"]];
+const MAXV = {cpu:100, mem:100, temp:90};
+const t0 = new Date(D.start.replace(" ","T")+"Z");
+let t = 30, sel = 0, met = "cpu", timer = null, truthOn = false;
+const $ = id => document.getElementById(id);
+const fmt = m => { const d = new Date(t0.getTime()+m*60000); const p = x=>String(x).padStart(2,"0"); return p(d.getUTCDate())+"/"+p(d.getUTCMonth()+1)+" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes()); };
+const fmtFull = m => "2026-"+fmt(m).replace(/(\d+)\/(\d+) /,"$2-$1 ");
+
+$("slider").max = D.T-1;
+// cartes
+D.nodes.forEach((n,i)=>{
+  const el = document.createElement("div"); el.className="node"; el.id="n"+i;
+  el.innerHTML = `<div class="nm">${n}<span class="role">${D.roles[n]} · ${D.racks[n]}</span></div><div class="st" id="s${i}">normal</div>
+   ${["cpu","mem","temp"].map(m=>`<div class="row"><b>${m==="cpu"?"CPU":m==="mem"?"Mém.":"Temp."}</b><div class="track"><div class="fill" id="f${m}${i}"></div></div><span class="val" id="v${m}${i}"></span></div>`).join("")}`;
+  el.onclick = ()=>{ sel=i; draw(); };
+  $("grid").appendChild(el);
+});
+METRICS.forEach(([m,l])=>{ const b=document.createElement("button"); b.className="tab"+(m===met?" on":""); b.textContent=l; b.dataset.m=m; b.onclick=()=>{met=m; document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.m===m)); draw();}; $("tabs").appendChild(b); });
+// alertes
+const A = D.alerts.slice().sort((a,b)=>a.s-b.s);
+function drawAlerts(){
+  const rows = A.filter(a=>a.s<=t).reverse().map(a=>`<tr class="al" data-s="${a.s}" data-n="${D.nodes.indexOf(a.node)}"><td>${fmt(a.s)}</td><td>${a.node}</td><td><span class="badge ${a.sev}">${a.sev==="critical"?"critique":"avert."}</span></td><td>${a.e-a.s+1} min</td><td>${a.metric}</td><td class="tc" style="display:${truthOn?"":"none"}">${a.ok?"oui":"non"}</td></tr>`);
+  $("atb").innerHTML = rows.join("") || `<tr><td colspan="6" style="color:#9FC3C8">Aucune alerte pour l'instant.</td></tr>`;
+  document.querySelectorAll("th.tc").forEach(x=>x.style.display=truthOn?"":"none");
+  document.querySelectorAll("tr.al").forEach(r=>r.onclick=()=>{ sel=+r.dataset.n; t=Math.min(D.T-1,+r.dataset.s+10); stop(); draw(); });
+}
+function chart(){
+  const c=$("cv"), r=window.devicePixelRatio||1, W=c.clientWidth, H=290; c.width=W*r; c.height=H*r; const g=c.getContext("2d"); g.scale(r,r);
+  g.clearRect(0,0,W,H);
+  const win=360, a=Math.max(0,t-win+1), b=Math.max(a+win-1,t); const hi=Math.min(D.T-1,b);
+  const S=D.series[met][sel], MD=D.med[met];
+  let lo=Infinity, mx=-Infinity; for(let i=a;i<=hi;i++){ lo=Math.min(lo,S[i],MD[i]); mx=Math.max(mx,S[i],MD[i]); }
+  if(MAXV[met]) { mx=Math.max(mx,MAXV[met]*0.6); } lo=Math.min(lo,0); mx=mx*1.08||1;
+  const L=44,R=10,Tp=8,B=24, X=i=>L+(i-a)/(win-1)*(W-L-R), Y=v=>Tp+(1-(v-lo)/(mx-lo))*(H-Tp-B);
+  g.font="11px Lato, Arial"; g.fillStyle="#9FC3C8"; g.strokeStyle="#2C6A73"; g.lineWidth=1;
+  for(let k=0;k<=4;k++){ const v=lo+(mx-lo)*k/4, y=Y(v); g.beginPath(); g.moveTo(L,y); g.lineTo(W-R,y); g.stroke(); g.textAlign="right"; g.fillText(v.toFixed(v<10?1:0),L-6,y+4); }
+  g.textAlign="center"; for(let k=0;k<=6;k++){ const i=a+Math.round(k*(win-1)/6); g.fillText(fmt(i).slice(6),X(i),H-6); }
+  if(truthOn){ g.fillStyle="rgba(244,184,96,.22)"; let s=-1; for(let i=a;i<=hi+1;i++){ const on=i<=hi&&D.truth[sel][i]; if(on&&s<0)s=i; if(!on&&s>=0){ g.fillRect(X(s),Tp,Math.max(2,X(i-1)-X(s)),H-Tp-B); s=-1; } } }
+  const line=(arr,col,w,dash)=>{ g.beginPath(); g.setLineDash(dash||[]); g.strokeStyle=col; g.lineWidth=w; for(let i=a;i<=hi;i++){ const x=X(i),y=Y(arr[i]); i===a?g.moveTo(x,y):g.lineTo(x,y);} g.stroke(); g.setLineDash([]); };
+  line(MD,"#9FC3C8",1.2,[5,4]); line(S,"#02C5AE",1.8);
+  g.fillStyle="#FF7A7A"; for(let i=a;i<=hi;i++) if(D.flags[sel][i]){ g.beginPath(); g.arc(X(i),Y(S[i]),2.6,0,6.3); g.fill(); }
+  // curseur : instant courant
+  const xc=X(Math.min(t,hi)); g.strokeStyle="#FFFFFF"; g.lineWidth=1; g.setLineDash([2,3]); g.beginPath(); g.moveTo(xc,Tp); g.lineTo(xc,H-B); g.stroke(); g.setLineDash([]);
+  g.fillStyle="#B6F8F0"; g.textAlign="left"; g.font="bold 12px Lato, Arial"; g.fillText(D.nodes[sel]+" : six dernières heures",L+4,Tp+12);
+}
+function draw(){
+  $("slider").value=t; $("clock").textContent=fmt(t);
+  let alerting=0; const cpus=[];
+  D.nodes.forEach((n,i)=>{
+    let on=false; for(let k=Math.max(0,t-4);k<=t;k++) if(D.flags[i][k]){on=true;break;}
+    alerting+=on; cpus.push(D.series.cpu[i][t]);
+    const el=$("n"+i); el.classList.toggle("alert",on); el.classList.toggle("sel",i===sel); $("s"+i).textContent=on?"⚠ en alerte":"normal";
+    [["cpu",100],["mem",100],["temp",90]].forEach(([m,mx])=>{ const v=D.series[m][i][t]; $("f"+m+i).style.width=Math.max(0,Math.min(100,v/mx*100))+"%"; $("v"+m+i).textContent=v.toFixed(0)+(m==="temp"?"°":"%"); });
+  });
+  cpus.sort((a,b)=>a-b); $("k1").textContent=alerting; $("k4").textContent=D.med.cpu[t].toFixed(0)+" %";
+  const em=A.filter(a=>a.s<=t); $("k2").textContent=em.length; $("k3").textContent=em.filter(a=>a.sev==="critical").length;
+  $("lg-truth").style.display=truthOn?"":"none";
+  chart(); drawAlerts();
+}
+function stop(){ if(timer){clearInterval(timer);timer=null;} $("play").textContent="▶ Lecture"; }
+$("play").onclick=()=>{ if(timer){stop();return;} $("play").textContent="⏸ Pause"; timer=setInterval(()=>{ t+=+$("speed").value/4; if(t>=D.T-1){t=D.T-1;stop();} t=Math.floor(t); draw(); },250); };
+$("slider").oninput=e=>{ t=+e.target.value; draw(); };
+$("truth").onchange=e=>{ truthOn=e.target.checked; draw(); };
+window.addEventListener("resize",draw);
+// départ : premier instant où une alerte est en cours sur un nœud, pour que l'écran ne soit pas vide
+(function(){ const first=A.find(a=>a.s>60); if(first){ t=Math.max(30,first.s-30); sel=D.nodes.indexOf(first.node);} })();
+draw();
+</script>
+</body>
+</html>

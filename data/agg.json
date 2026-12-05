@@ -1,0 +1,46 @@
+{
+ "cluster_peak_hour": "2026-10-05 13:00:00",
+ "cluster_peak_cpu": 57.06525,
+ "cluster_min_cpu": 31.689983333333338,
+ "p95_cpu": 58.10049999999996,
+ "p99_cpu": 72.98020000000004,
+ "flag_by_node": {
+  "node-04": 217,
+  "node-06": 182,
+  "node-01": 139,
+  "node-07": 118,
+  "node-03": 116
+ },
+ "inc_by_node_top": {
+  "node-07": 8,
+  "node-04": 7,
+  "node-03": 6
+ },
+ "avg_cpu_all": 40.88038101851852,
+ "avg_mem_all": 58.143896296296305,
+ "mean_dur": {
+  "cpu_spike": 26.6,
+  "disk_saturation": 38.1,
+  "memory_leak": 89.0,
+  "network_saturation": 26.1,
+  "node_down": 18.9,
+  "overheat": 42.1
+ },
+ "examples": {
+  "mem_leak": [
+   "node-04",
+   "2026-10-07 01:57:00",
+   111
+  ],
+  "net": [
+   "node-01",
+   "2026-10-06 02:28:00",
+   32
+  ],
+  "cpu": [
+   "node-07",
+   "2026-10-07 22:02:00",
+   33
+  ]
+ }
+}

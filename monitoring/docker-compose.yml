@@ -1,0 +1,37 @@
+# Pile de monitoring : exporteur (rejeu des métriques simulées) -> Prometheus -> Grafana
+# Lancer depuis ce dossier :  docker compose up -d
+services:
+  exporter:
+    image: python:3.12-slim
+    command: python /app/exporter.py
+    environment:
+      CSV: /data/scored.csv
+      STEP: "5"          # secondes réelles par minute simulée
+      START: "300"       # démarrage à 05:00 du premier jour
+    volumes:
+      - ./exporter:/app:ro
+      - ../data:/data:ro
+    ports:
+      - "9108:9108"
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on: [exporter]
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/cluster.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on: [prometheus]
